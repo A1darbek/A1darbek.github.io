@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery guarantees are not outcome guarantees — Ayder</title>
+<meta name="description" content="Your system can do everything right and still leave you unable to say what happened. On bounded recovery evidence for event-driven systems.">
+<meta property="og:title" content="Delivery guarantees are not outcome guarantees">
+<meta property="og:description" content="Your system can do everything right and still leave you unable to say what happened. On bounded recovery evidence for event-driven systems.">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4F6F5;
+    --ink:#14181B;
+    --muted:#586066;
+    --rule:#DCE1DE;
+    --verified:#1E6F50;
+    --unknown:#B26A00;
+    --pending:#3A6A8C;
+    --display:'Space Grotesk',system-ui,sans-serif;
+    --body:'Newsreader',Georgia,'Times New Roman',serif;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --measure:40rem;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--body);font-size:1.18rem;line-height:1.62;
+    font-weight:400;letter-spacing:.002em;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--measure);margin:0 auto;padding:0 1.4rem}
+
+  /* top bar */
+  .top{border-bottom:1px solid var(--rule)}
+  .top .wrap{display:flex;align-items:baseline;justify-content:space-between;
+    padding-top:1.4rem;padding-bottom:1.4rem}
+  .brand{font-family:var(--display);font-weight:700;font-size:1.05rem;
+    letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+  .brand span{color:var(--verified)}
+  .top nav a{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--muted);text-decoration:none;margin-left:1.1rem}
+  .top nav a:hover{color:var(--ink)}
+
+  /* hero */
+  header.hero{padding:4.2rem 0 2.6rem}
+  .eyebrow{font-family:var(--mono);font-size:.76rem;text-transform:uppercase;
+    letter-spacing:.16em;color:var(--muted);margin:0 0 1.4rem}
+  h1{font-family:var(--display);font-weight:600;letter-spacing:-.02em;
+    line-height:1.04;font-size:clamp(2.3rem,6.2vw,3.5rem);margin:0 0 1.2rem}
+  .dek{font-size:1.34rem;line-height:1.45;color:#2c3338;max-width:34rem;margin:0}
+
+  /* signature: the delivery-vs-outcome contrast */
+  .ledger{margin:2.6rem 0 .4rem;border:1px solid var(--rule);border-radius:10px;
+    background:#fff;overflow:hidden;font-family:var(--mono);font-size:.86rem}
+  .ledger .row{display:flex;gap:.9rem;align-items:center;flex-wrap:wrap;
+    padding:.95rem 1.1rem;line-height:1.4}
+  .ledger .row+.row{border-top:1px solid var(--rule)}
+  .ledger .lbl{color:var(--muted);min-width:7.4rem;font-size:.72rem;
+    text-transform:uppercase;letter-spacing:.09em}
+  .ledger .val{color:#2c3338}
+  .ledger .val b{color:var(--verified);font-weight:600}
+  .cap{font-family:var(--mono);font-size:.72rem;color:var(--muted);
+    margin:.8rem 0 0;letter-spacing:.01em}
+
+  /* status chips */
+  .st{font-family:var(--mono);font-size:.82em;font-weight:600;
+    padding:.06em .42em;border-radius:5px;letter-spacing:.02em;white-space:nowrap}
+  .st-ok{color:var(--verified);background:rgba(30,111,80,.10)}
+  .st-unknown{color:var(--unknown);background:rgba(178,106,0,.12)}
+  .st-pending{color:var(--pending);background:rgba(58,106,140,.12)}
+
+  /* article */
+  article{padding:2.4rem 0 1rem}
+  article h2{font-family:var(--display);font-weight:600;letter-spacing:-.012em;
+    font-size:1.5rem;line-height:1.15;margin:2.9rem 0 .2rem}
+  article h2 .mk{font-family:var(--mono);font-size:.7rem;font-weight:500;
+    color:var(--verified);letter-spacing:.06em;display:block;margin-bottom:.55rem}
+  article p{margin:1.05rem 0}
+  article p:first-of-type{margin-top:1.4rem}
+  .lead{font-size:1.28rem;line-height:1.5}
+  a.inl{color:var(--ink);text-decoration:underline;text-decoration-color:var(--verified);
+    text-underline-offset:3px;text-decoration-thickness:1.5px}
+  a.inl:hover{color:var(--verified)}
+  code{font-family:var(--mono);font-size:.84em;background:rgba(20,24,27,.055);
+    padding:.08em .36em;border-radius:5px}
+  hr.div{border:0;border-top:1px solid var(--rule);margin:2.8rem 0}
+
+  /* proof footer */
+  .proof{border-top:1px solid var(--rule);background:#fff;margin-top:2.4rem}
+  .proof .wrap{padding:2.6rem 1.4rem 3rem}
+  .proof h3{font-family:var(--mono);font-size:.76rem;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--muted);margin:0 0 1.3rem;font-weight:500}
+  .plist{display:grid;gap:.2rem}
+  .plink{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;
+    padding:.95rem 0;border-top:1px solid var(--rule);text-decoration:none;color:var(--ink)}
+  .plist .plink:first-child{border-top:0}
+  .plink .t{font-family:var(--display);font-weight:500;font-size:1.06rem}
+  .plink .d{font-family:var(--mono);font-size:.72rem;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.07em}
+  .plink:hover .t{color:var(--verified)}
+  .sig{font-family:var(--mono);font-size:.74rem;color:var(--muted);
+    margin:2.4rem 0 0;line-height:1.7}
+  .sig a{color:var(--muted)}
+
+  footer.foot{border-top:1px solid var(--rule)}
+  footer.foot .wrap{padding:1.6rem 1.4rem;font-family:var(--mono);
+    font-size:.72rem;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.6rem}
+
+  a:focus-visible{outline:2px solid var(--verified);outline-offset:3px;border-radius:3px}
+  @media (max-width:520px){
+    body{font-size:1.1rem}
+    .top nav a{margin-left:.7rem}
+    .ledger .lbl{min-width:auto}
+  }
+</style>
+</head>
+<body>
+
+<div class="top"><div class="wrap">
+  <a class="brand" href="/">ayder<span>.</span></a>
+  <nav>
+    <a href="https://github.com/A1darbek/ayder">Repo</a>
+    <a href="#proof">Evidence</a>
+  </nav>
+</div></div>
+
+<div class="wrap">
+<header class="hero">
+  <p class="eyebrow">Ayder · Field note</p>
+  <h1>Delivery guarantees are not outcome guarantees</h1>
+  <p class="dek">Your system can do everything right and still leave you unable to say what happened.</p>
+
+  <div class="ledger" aria-hidden="true">
+    <div class="row"><span class="lbl">What infra says</span><span class="val">produce → {"ok":true, <b>"durable":true</b>, <b>"synced":true</b>}</span> <span class="st st-ok">DELIVERED</span></div>
+    <div class="row"><span class="lbl">What the business needs</span><span class="val">outcome → provider commitment</span> <span class="st st-unknown">UNKNOWN</span></div>
+  </div>
+  <p class="cap">The gap between the two lines is where recovery pain lives.</p>
+</header>
+
+<article>
+  <p class="lead">A payment service accepts a charge, writes it durably, acknowledges it, and emits an event. Every hop reports success. Then the provider times out on the confirmation, a node fails over, and the consumer restarts mid-batch. The next morning, the question on the incident call is not “was the event delivered?” Everyone agrees it was delivered. The question is “did the customer get charged once, twice, or not at all, and how do we know?”</p>
+
+  <p>That gap, between what your infrastructure delivered and what actually happened to the business, is where most recovery pain lives. And almost no event infrastructure is built to close it.</p>
+
+  <h2><span class="mk">01</span>Most event systems prove delivery</h2>
+  <p>At-least-once, ordering within a partition, committed offsets, a replayable log. These are real and necessary, but they all answer one question: did the message move. After a crash or failover, an operator is asking different questions entirely. Was anything processed twice? Is some work missing, or only partially done? Which offsets can I actually trust? Is it safe to replay, or will replay apply effects a second time?</p>
+  <p>Delivery evidence does not answer those. Outcome evidence does. The two get conflated constantly, and the conflation is expensive precisely when you can least afford it, in the minutes after an incident when someone has to decide whether to redrive a queue or hold.</p>
+
+  <h2><span class="mk">02</span>“Exactly-once” is the wrong promise</h2>
+  <p>The usual response to this is to reach for exactly-once semantics, and the usual result is disappointment. Exactly-once across heterogeneous systems is not a property you buy off a shelf. It depends on disciplined handling at every consumer, idempotent effects, and a downstream that cooperates. When a broker markets “exactly-once,” it is almost always describing something narrower than the guarantee a payments engineer hears.</p>
+  <p>So the honest move is not to promise more. It is to promise something smaller that you can actually prove.</p>
+
+  <h2><span class="mk">03</span>What bounded recovery evidence means</h2>
+  <p>The event path itself should preserve enough durable, ordered, deduplicated, replayable evidence to reconstruct what was accepted, what was consumed, what was committed, and what was deduplicated, for a specific path under a specific fault model. That is the bounded claim.</p>
+  <p>The part people skip is the second half. What <em>should</em> have happened has to be modeled explicitly, from contracts, saga definitions, or domain adapters. The infrastructure does not get to invent business truth. And anything it cannot confirm stays <span class="st st-unknown">UNKNOWN</span>. It is not optimistically rounded up to <span class="st st-ok">SUCCESS</span>.</p>
+  <p>That last rule sounds like a limitation. It is the opposite. A system that says <span class="st st-unknown">UNKNOWN</span> honestly is far more useful at 2am than one that says <span class="st st-ok">SUCCESS</span> hopefully, because the operator can act on a known-unknown. They can verify with the provider instead of blindly retrying a charge. The optimistic system is the one that causes the double charge.</p>
+
+  <h2><span class="mk">04</span>The evidence</h2>
+  <p>Two claims, both reproducible.</p>
+  <p>First, fault tolerance. Ayder, a small durable event log, passes a mixed-fault Jepsen campaign at 45/45 across kill-only, partition-only, and mixed faults, with repeated independent runs and published artifacts and checksums. I wrote up the campaign, what failed first, and what had to be hardened in a separate piece: <a class="inl" href="https://www.iotforall.com/from-durability-claims-to-jepsen-evidence-mixed-fault-linearizability-45-45">From Durability Claims to Jepsen Evidence</a>. That is the appendix to this argument, and the <a class="inl" href="https://github.com/A1darbek/ayder/releases/tag/v0.1.0-jepsen-gold-20260313">signed artifact bundle</a> is public.</p>
+  <p>Second, end-to-end recovery. A reproducible harness drives events through a consumer into Postgres with transactional dedupe and idempotent effects, stress-tested under consumer crashes, network partitions, broker <code>SIGKILL</code>, retries, and replays. The latest heavy run reports zero duplicate effects, zero missing effects, and zero monotonic offset violations, with the run bundle published.</p>
+  <p>The point of both is not “correct forever.” It is that each claim is tied to something you can rerun and check yourself, rather than a paragraph asking you to trust me.</p>
+
+  <h2><span class="mk">05</span>The boundary matters more than the wins</h2>
+  <p>Here is what this approach does not do, stated plainly, because the engineers worth working with will find the edges anyway.</p>
+  <p>It does not infer business truth. Expected effects have to be defined; the log knows what events occurred, not what ought to have occurred. It does not reorder out-of-order delivery for you. Partition by the right key and the ordering you get is the ordering you can prove, but cross-partition reordering is still the consumer’s job. Long-running sagas and cross-service invariants remain your model to define. The event log makes that model recoverable and provable. It does not replace it.</p>
+
+  <h2><span class="mk">06</span>Why I scoped it this way</h2>
+  <p>I did not arrive at this framing alone. It came from talking to engineers running payment, webhook, ledger, outbox, and data-pipeline paths, and hearing the same shape every time. A ledger posted correctly internally while the bank reconciliation stayed unresolved. A webhook <span class="st st-ok">SUCCESS</span> arriving before its own <span class="st st-pending">PROCESSING</span> event. A frontend redirect that said paid while the provider still said <span class="st st-unknown">UNKNOWN</span>. A pipeline job that handled its API failure correctly but produced output the business could not trust.</p>
+  <p>None of those are delivery failures. They are outcome ambiguities, and in each case the systems involved had no durable place that preserved the evidence to resolve them. The truth had to be reconstructed by hand, after the fact, from scattered logs.</p>
+  <p>The shift worth making is from “we believe this is correct” to “here is the evidence, and here is how to verify it.” For any event-driven path where processing something twice has consequences you cannot undo, that shift is the whole game.</p>
+
+  <hr class="div">
+</article>
+</div>
+
+<section class="proof" id="proof"><div class="wrap">
+  <h3>Check it yourself</h3>
+  <div class="plist">
+    <a class="plink" href="https://github.com/A1darbek/ayder/releases/tag/v0.1.0-jepsen-gold-20260313">
+      <span class="t">Jepsen gold bundle (45/45)</span><span class="d">signed release · tar.gz + cells.csv</span></a>
+    <a class="plink" href="https://www.iotforall.com/from-durability-claims-to-jepsen-evidence-mixed-fault-linearizability-45-45">
+      <span class="t">From Durability Claims to Jepsen Evidence</span><span class="d">campaign write-up</span></a>
+    <a class="plink" href="https://github.com/A1darbek/ayder">
+      <span class="t">Ayder source</span><span class="d">single binary · curl is the client</span></a>
+  </div>
+  <p class="sig">Written by Aidarbek Romanuly. Ayder is a small durable event log for recovery-critical integration paths.<br>Reach me: <a href="mailto:aidarbekromanuly@gmail.com">aidarbekromanuly@gmail.com</a></p>
+</div></section>
+
+<footer class="foot"><div class="wrap">
+  <span>Ayder — recovery evidence, not benchmark theater.</span>
+  <span>produce → consume → commit → replay</span>
+</div></footer>
+
+</body>
+</html>
